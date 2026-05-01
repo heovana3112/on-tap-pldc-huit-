@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập Pháp luật đại cương</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .answer-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+        .correct { background-color: #10b981 !important; color: white !important; border-color: #059669 !important; }
+        .wrong { background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center py-8 px-4">
+
+    <!-- Header -->
+    <div class="max-w-3xl w-full mb-6">
+        <h1 class="text-3xl font-bold text-slate-800 text-center mb-2 text-balance">ÔN TẬP PHÁP LUẬT ĐẠI CƯƠNG</h1>
+        <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <div class="text-sm font-semibold text-slate-500">Tiến độ: <span id="progress-text" class="text-blue-600">0/118</span></div>
+            <div class="text-sm font-semibold text-slate-500">Đúng: <span id="score-text" class="text-green-600">0</span></div>
+        </div>
+        <div class="w-full bg-slate-200 h-2 rounded-full mt-3 overflow-hidden">
+            <div id="progress-bar" class="bg-blue-500 h-full w-0 transition-all duration-300"></div>
+        </div>
+    </div>
+
+    <!-- Quiz Card -->
+    <main id="quiz-card" class="max-w-3xl w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-6 md:p-10 transition-all">
+        <div id="question-container">
+            <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-slate-800 mb-8 leading-relaxed">
+                Đang tải câu hỏi...
+            </h2>
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Các lựa chọn sẽ được chèn vào đây bằng JS -->
+            </div>
+        </div>
+
+        <!-- Màn hình kết quả -->
+        <div id="result-container" class="hidden text-center py-10">
+            <div class="mb-6 flex justify-center">
+                <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center">
+                    <svg class="w-12 h-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">Hoàn thành!</h2>
+            <p class="text-lg text-slate-600 mb-8">Bạn đã trả lời đúng <span id="final-score" class="font-bold text-green-600">0</span> trên tổng số 118 câu.</p>
+            <button onclick="location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-lg shadow-blue-200">
+                Làm lại từ đầu
+            </button>
+        </div>
+    </main>
+
+    <!-- Điều hướng -->
+    <div id="nav-controls" class="max-w-3xl w-full mt-6 flex justify-end">
+        <button id="next-btn" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md">
+            Câu tiếp theo
+        </button>
+    </div>
+
+    <script>
+        const rawData = [
+            { q: "Nhà nước Cộng hòa tổng thống, nguyên thủ quốc gia là:", a: "Tổng thống", d: ["Thủ tướng", "Chủ tịch nước", "Nữ hoàng"] },
+            { q: "Mác nói: “… chỉ là một nửa nhà nước theo đúng nghĩa”", a: "Nhà nước XHCN", d: ["Nhà nước tư sản", "Nhà nước phong kiến", "Nhà nước chiếm hữu nô lệ"] },
+            { q: "Nhà nước do giai cấp thống trị lập nên để bảo vệ quyền và lợi ích của giai cấp mình là quan điểm của học thuyết:", a: "Mác – Lê nin", d: ["Khế ước xã hội", "Thần quyền", "Gia trưởng"] },
+            { q: "Theo học thuyết Mác – Lê nin nhận định nào sau đây là đúng:", a: "Tính giai cấp và bản chất nhà nước không thay đổi qua các kiểu nhà nước khác nhau.", d: ["Nhà nước là vĩnh cửu và bất biến.", "Nhà nước ra đời do sự thỏa thuận của các thành viên trong xã hội.", "Nhà nước chỉ mang tính xã hội."] },
+            { q: "Hình thức chính thể nhà nước mà ở đó cơ quan quyền lực nhà nước ở Trung ương và địa phương được hình thành trên chế độ dân bầu trực tiếp hoặc gián tiếp là chính thể:", a: "Cộng hòa", d: ["Quân chủ", "Quân chủ lập hiến", "Quân chủ chuyên chế"] },
+            { q: "Ở nhà nước quân chủ lập hiến nguyên thủ quốc gia:", a: "Thủ tướng", d: ["Vua", "Tổng thống", "Chủ tịch nước"] },
+            { q: "Điền vào chỗ trống: “… nắm toàn bộ quyền lực trong Nhà nước quân chủ chuyên chế”", a: "Vua", d: ["Thủ tướng", "Quốc hội", "Nhân dân"] },
+            { q: "Quyền lực và hệ thống tổ chức quyền lực trong xã hội cộng sản nguyên thủy:", a: "Hòa nhập vào xã hội và phục vụ lợi ích chung của các thành viên trong xã hội.", d: ["Tách rời khỏi xã hội và phục vụ lợi ích của người đứng đầu.", "Dựa trên sự cưỡng chế của quân đội và cảnh sát.", "Được thực hiện bởi bộ máy quan lại đồ sộ."] },
+            { q: "Điền vào chỗ trống: Tổ chức bộ máy nhà nước theo nguyên tắc … là cả ba quyền lập pháp, hành pháp và tư pháp đều tập trung trong tay một người.", a: "Tập quyền phong kiến", d: ["Tam quyền phân lập", "Tập trung dân chủ", "Phân quyền"] },
+            { q: "Điền vào chỗ trống: “… là nhà nước tổ chức theo chính thể quân chủ lập hiến”", a: "Thái Lan", d: ["Việt Nam", "Mỹ", "Trung Quốc"] },
+            { q: "Điền vào chỗ trống: “… là nhà nước tổ chức theo chính thể cộng hòa tổng thống”", a: "Mỹ", d: ["Anh", "Pháp", "Việt Nam"] },
+            { q: "Quốc hội nước CHXHCN Việt Nam là cơ quan:", a: "Giám sát tối cao", d: ["Hành chính nhà nước", "Xét xử", "Kiểm sát"] },
+            { q: "Trong các quan điểm phi Mác xít về nguồn gốc nhà nước thì quan điểm nào được coi là quan điểm tiến bộ:", a: "Quan điểm của những nhà nghiên cứu theo thuyết khế ước xã hội", d: ["Thuyết thần quyền", "Thuyết tâm lý", "Thuyết bạo lực"] },
+            { q: "Khi nghiên cứu về bộ máy nhà nước Việt Nam thì khẳng định nào sau đây là đúng?", a: "Hội đồng nhân dân là cơ quan quyền lực nhà nước ở địa phương.", d: ["Ủy ban nhân dân là cơ quan quyền lực nhà nước cao nhất.", "Chính phủ là cơ quan lập pháp.", "Tòa án nhân dân là cơ quan hành chính."] },
+            { q: "Nguyên nhân xuất hiện nhà nước?", a: "Do có sự phân hóa giai cấp, và đấu tranh giai cấp trong xã hội", d: ["Do ý muốn của thượng đế", "Do sự phát triển của tâm lý đám đông", "Do nhu cầu bảo vệ môi trường"] },
+            { q: "Chính thể cộng hòa là:", a: "Quyền lực đều bắt nguồn từ nhân dân", d: ["Quyền lực tập trung vào tay nhà vua", "Quyền lực do cha truyền con nối", "Quyền lực thuộc về một nhóm nhỏ tinh hoa"] },
+            { q: "Biều hiện cụ thể của nguyên tắc tam quyền phân lập?", a: "Quyền lực nhà nước được chia thành ba nhánh: lập pháp, hành pháp, tư pháp. Ba nhánh quyền lực này đối trọng và kiềm chế lẫn nhau.", d: ["Ba nhánh quyền lực tập trung vào Quốc hội.", "Chính phủ nắm cả quyền lập pháp và hành pháp.", "Tòa án có quyền can thiệp trực tiếp vào việc bầu cử."] },
+            { q: "Nguyên tắc tập trung thống nhất trong tổ chức bộ máy nhà nước CHXHCN VN:", a: "Quyền lực nhà nước là thống nhất, có sự phân công phối hợp, kiểm soát giữa các cơ quan nhà nước trong việc thực hiện các quyền lập pháp, hành pháp, tư pháp.", d: ["Các nhánh quyền lực hoạt động hoàn toàn độc lập, không liên quan.", "Mọi quyền lực tập trung vào Chính phủ.", "Các cơ quan địa phương không cần tuân thủ Trung ương."] },
+            { q: "Nhà nước phân chi dân cư theo:", a: "Lãnh thổ", d: ["Dòng máu", "Nghề nghiệp", "Tôn giáo"] },
+            { q: "Quốc hội nước CHXHCN VN là cơ quan:", a: "Lập pháp", d: ["Hành pháp", "Tư pháp", "Bổ trợ tư pháp"] },
+            { q: "Chính phủ là cơ quan", a: "Hành chính nhà nước cao nhất của nước CHXHCN VN", d: ["Lập pháp cao nhất", "Xét xử cao nhất", "Giám sát tối cao"] },
+            { q: "Theo Hiến pháp VN 2013, Thủ tướng chính phủ nước CHXHCN VN:", a: "là người đứng đầu chính phủ nước CHXHCN VN", d: ["là người đứng đầu nhà nước", "do Chủ tịch nước bổ nhiệm không cần Quốc hội", "là người đứng đầu Quốc hội"] },
+            { q: "Đại từ nhân xưng “các ông” trong câu của Mác và Ăngghen về Pháp luật tư sản chỉ ai?", a: "Giai cấp tư sản", d: ["Giai cấp vô sản", "Giai cấp địa chủ", "Giai cấp nông dân"] },
+            { q: "Chọn nhận định sai:", a: "Có hai hình thức cấu trúc nhà nước cơ bản là cấu trúc nhà nước đơn nhất và cấu trúc nhà nước liên minh", d: ["Hình thức chính thể bao gồm quân chủ và cộng hòa.", "Chức năng nhà nước có chức năng đối nội và đối ngoại.", "Bản chất nhà nước có tính giai cấp và tính xã hội."] },
+            { q: "Chọn nhận định sai:", a: "Trong lịch sử xã hội có giai cấp và nhà nước, giai cấp thống trị sử dụng 1 phương pháp duy nhất để thực hiện quyền lực nhà nước.", d: ["Nhà nước là một tổ chức quyền lực đặc biệt.", "Chủ quyền quốc gia là thuộc tính chính trị pháp lý của nhà nước.", "Nhà nước ban hành pháp luật để quản lý xã hội."] },
+            { q: "Chủ thể của quan hệ pháp luật:", a: "Cá nhân, cơ quan, tổ chức tham gia vào quan hệ pháp luật.", d: ["Chỉ bao gồm công dân Việt Nam.", "Chỉ bao gồm các cơ quan nhà nước.", "Chỉ bao gồm những người từ đủ 18 tuổi."] },
+            { q: "Đạo luật quy định ra các nguyên tắc cơ bản về chế độ chính trị, tổ chức bộ máy nhà nước:", a: "Hiến pháp", d: ["Bộ luật Dân sự", "Bộ luật Hình sự", "Luật Hành chính"] },
+            { q: "Hình thức cấu trúc lãnh thổ của nhà nước Việt Nam là:", a: "Đơn nhất", d: ["Liên bang", "Liên minh", "Hợp bang"] },
+            { q: "Hình thức nhà nước được hình thành từ bao nhiêu yếu tố cụ thể:", a: "03 yếu tố", d: ["02 yếu tố", "04 yếu tố", "05 yếu tố"] },
+            { q: "Hai chức năng cơ bản của nhà nước:", a: "Chức năng đối nội và đối ngoại", d: ["Chức năng kinh tế và chính trị", "Chức năng lập pháp và hành pháp", "Chức năng sản xuất và tiêu dùng"] },
+            { q: "Bản chất của nhà nước:", a: "Tính xã hội và tính giai cấp", d: ["Tính dân tộc và tính tôn giáo", "Tính kinh tế và tính chính trị", "Tính bạo lực và tính hòa bình"] },
+            { q: "“Nhà nước là bộ máy dùng để duy trì sự thống trị của giai cấp này đối với giai cấp khác” là phát biểu của:", a: "V.I Lê – nin", d: ["C. Mác", "Ph. Ăng-ghen", "Hồ Chí Minh"] },
+            { q: "Động cơ là yếu tố thuộc:", a: "Mặt chủ quan của vi phạm pháp luật", d: ["Mặt khách quan của vi phạm pháp luật", "Chủ thể của vi phạm pháp luật", "Khách thể của vi phạm pháp luật"] },
+            { q: "Mục đích là yếu tố thuộc:", a: "Mặt chủ quan của vi phạm pháp luật", d: ["Mặt khách quan của vi phạm pháp luật", "Chủ thể của vi phạm pháp luật", "Khách thể của vi phạm pháp luật"] },
+            { q: "Công cụ, phương tiện thực hiện hành vi vi phạm pháp luật thuộc:", a: "Mặt khách quan của vi phạm pháp luật", d: ["Mặt chủ quan", "Chủ thể", "Khách thể"] },
+            { q: "Thời gian, địa điểm thực hiện hành vi vi phạm pháp luật thuộc:", a: "Mặt khách quan của vi phạm pháp luật", d: ["Mặt chủ quan", "Chủ thể", "Khách thể"] },
+            { q: "Văn bản có giá trị pháp lý cao nhất, điều chỉnh các quan hệ xã hội cơ bản nhất:", a: "Hiến pháp", d: ["Nghị định", "Thông tư", "Lệnh"] },
+            { q: "Thứ tự trình bày thông thường của một bộ luật, luật:", a: "Phần, chương, mục, điều, khoản, điểm", d: ["Điều, khoản, điểm, mục", "Chương, phần, điều, mục", "Mục, chương, phần, điều"] },
+            { q: "Bộ phận 'Ai, trong điều kiện nào, hoàn cảnh nào' xác định:", a: "Giả định", d: ["Quy định", "Chế tài", "Mệnh lệnh"] },
+            { q: "Bộ phận 'Phải làm gì, không được làm gì, làm như thế nào' xác định:", a: "Quy định", d: ["Giả định", "Chế tài", "Thủ tục"] },
+            { q: "Pháp luật ra đời bằng con đường nào:", a: "Nhà nước ban hành văn bản quy phạm pháp luật, tập quán pháp và án lệ của Tòa án", d: ["Chỉ bằng con đường ban hành văn bản mới", "Do nhân dân tự thỏa thuận không cần nhà nước", "Do các tôn giáo đặt ra"] },
+            { q: "Năng lực pháp luật của 1 người chấm dứt khi:", a: "Khi người đó chết", d: ["Khi người đó bị bệnh nặng", "Khi người đó đi tù", "Khi người đó mất khả năng lao động"] },
+            { q: "Chủ thể của quan hệ pháp luật:", a: "có năng lực pháp lý và năng lực hành vi", d: ["chỉ cần có năng lực pháp lý", "chỉ cần có năng lực hành vi", "không cần bất kỳ năng lực nào"] },
+            { q: "Độ tuổi để được dự thi bằng lái xe máy (trên 50cm3):", a: "Đủ 18 tuổi trở lên", d: ["Từ 16 tuổi", "Từ 17 tuổi", "Từ 20 tuổi"] },
+            { q: "Độ tuổi để học nghề:", a: "Đủ 14 tuổi trở lên", d: ["Đủ 12 tuổi trở lên", "Đủ 15 tuổi trở lên", "Đủ 16 tuổi trở lên"] },
+            { q: "Thủ tướng chính phủ được ban hành loại văn bản nào:", a: "Quyết định", d: ["Nghị quyết", "Nghị định", "Thông tư"] },
+            { q: "Trong hệ thống pháp luật VN, sau Hiến pháp thì văn bản nào có hiệu lực pháp lý cao nhất:", a: "Luật", d: ["Pháp lệnh", "Nghị định", "Quyết định"] },
+            { q: "Để xác định năng lực trách nhiệm pháp lý, độ tuổi được:", a: "tính đến thời điểm thực hiện hành vi vi phạm", d: ["tính đến thời điểm xét xử", "tính từ khi sinh ra", "tính khi bị khởi tố"] },
+            { q: "Các yếu tố cấu thành hệ thống cấu trúc pháp luật:", a: "Quy phạm pháp luật, chế định luật, ngành luật", d: ["Điều, khoản, điểm", "Văn bản, nghị định, thông tư", "Chương, mục, điều"] },
+            { q: "Ủy ban thường vụ quốc hội được ban hành văn bản quy phạm pháp luật nào:", a: "Pháp lệnh", d: ["Luật", "Nghị định", "Thông tư"] },
+            { q: "Quốc hội không có thẩm quyền ban hành loại văn bản nào:", a: "Nghị định", d: ["Hiến pháp", "Luật", "Nghị quyết"] },
+            { q: "Cấu trúc của quan hệ pháp luật bao gồm:", a: "Chủ thể, khách thể và nội dung", d: ["Giả định, quy định, chế tài", "Lỗi, hành vi, hậu quả", "Cá nhân, tổ chức, nhà nước"] },
+            { q: "Năng lực pháp luật của một người phát sinh khi nào:", a: "Khi người đó sinh ra và còn sống", d: ["Khi đủ 18 tuổi", "Khi đi học", "Khi có tài sản"] },
+            { q: "Năng lực của một tổ chức chấm dứt khi nào?", a: "Tổ chức giải thể hoặc bị Tòa án tuyên bố phá sản", d: ["Khi thay đổi lãnh đạo", "Khi hết tiền", "Khi thay đổi tên gọi"] },
+            { q: "Cơ sở để truy cứu trách nhiệm pháp lý:", a: "Cấu thành của vi phạm pháp luật", d: ["Ý muốn của người bị hại", "Sự chỉ đạo của cấp trên", "Đơn tố cáo"] },
+            { q: "Khách thể bị xâm hại của tội giết người:", a: "Tính mạng", d: ["Sức khỏe", "Danh dự", "Tài sản"] },
+            { q: "Khẳng định nào đúng về vi phạm pháp luật:", a: "Vi phạm pháp luật là một hành vi ở dạng hành động hoặc không hành động", d: ["Chỉ là hành vi ở dạng hành động", "Chỉ là suy nghĩ trong đầu", "Là một sự biến tự nhiên"] },
+            { q: "Chủ thể có hành vi trái pháp luật, thì:", a: "Chịu trách nhiệm pháp lý hoặc không phải chịu trách nhiệm pháp lý, tùy theo từng trường hợp cụ thể", d: ["Luôn luôn phải chịu trách nhiệm pháp lý", "Không bao giờ phải chịu trách nhiệm pháp lý", "Chỉ chịu trách nhiệm nếu bị bắt quả tang"] },
+            { q: "Lỗi là yếu tố thuộc:", a: "Mặt chủ quan của vi phạm pháp luật", d: ["Mặt khách quan", "Chủ thể", "Khách thể"] },
+            { q: "Hành vi, hậu quả và mối quan hệ nhân quả thuộc:", a: "Mặt khách quan của vi phạm pháp luật.", d: ["Mặt chủ quan", "Chủ thể", "Khách thể"] },
+            { q: "Yếu tố nào sau đây thuộc mặt khách quan của vi phạm pháp luật:", a: "Hành vi trái pháp luật", d: ["Lỗi cố ý", "Lỗi vô ý", "Mục đích"] },
+            { q: "A 15 tuổi, B 19 tuổi yêu nhau và tự nguyện quan hệ tình dục. B phạm tội gì?", a: "B phạm tội giao cấu với người dưới 16 tuổi", d: ["B phạm tội hiếp dâm", "B không phạm tội", "B phạm tội dâm ô"] },
+            { q: "A trộm xe máy của B. Khách thể của hành vi này là:", a: "Quyền sở hữu B", d: ["Tính mạng của B", "Sức khỏe của B", "Chiếc xe máy"] },
+            { q: "Khách thể bị xâm hại của tội cố ý gây thương tích là:", a: "Sức khỏe", d: ["Tính mạng", "Danh dự", "Nhân phẩm"] },
+            { q: "A là nhân chứng vụ án giết người nhưng từ chối làm chứng. Hành vi của A:", a: "Vi phạm pháp luật vì đây là nghĩa vụ của A", d: ["Không vi phạm vì A có quyền im lặng", "Chỉ vi phạm đạo đức", "Là hành vi anh hùng"] },
+            { q: "Một hành vi bị gọi là vi phạm pháp luật khi:", a: "Có lỗi, trái pháp luật và do người có năng lực trách nhiệm pháp lý thực hiện", d: ["Chỉ cần gây thiệt hại", "Chỉ cần trái đạo đức", "Chỉ cần bị cộng đồng lên án"] },
+            { q: "Cơ quan tuyên bố người bị hạn chế năng lực hành vi dân sự do nghiện chất kích thích?", a: "Tòa án nhân dân", d: ["Ủy ban nhân dân", "Công an", "Bệnh viện tâm thần"] },
+            { q: "A 15 tuổi lái xe 49cm3 va chạm B 17 tuổi lái xe 97cm3 làm hư hỏng xe. Nhận định đúng:", a: "cả A và B đều sai", d: ["A sai B đúng", "B sai A đúng", "Cả hai đều đúng"] },
+            { q: "Cơ quan hành chính ở cấp huyện là:", a: "Ủy ban nhân dân cấp huyện", d: ["Hội đồng nhân dân cấp huyện", "Tòa án nhân dân cấp huyện", "Viện kiểm sát cấp huyện"] },
+            { q: "Nhà nước pháp quyền XHCN quản lý xã hội bằng:", a: "Pháp luật", d: ["Đạo đức", "Dư luận", "Tôn giáo"] },
+            { q: "Vai trò của Đảng và nhà nước trong hệ thống chính trị:", a: "Đảng lãnh đạo, nhà nước quản lý", d: ["Nhà nước lãnh đạo, Đảng quản lý", "Đảng quản lý, nhà nước lãnh đạo", "Đảng và nhà nước cùng quản lý"] },
+            { q: "Hội đồng nhân dân được hiểu là cơ quan nào ở địa phương:", a: "Cơ quan quyền lực", d: ["Cơ quan hành chính", "Cơ quan xét xử", "Cơ quan kiểm sát"] },
+            { q: "Cơ quan nào có chức năng quản lý hành chính nhà nước:", a: "Chính phủ", d: ["Quốc hội", "Tòa án", "Viện kiểm sát"] },
+            { q: "Cử tri có quyền bãi nhiệm chức danh nào sau đây?", a: "Đại biểu quốc hội", d: ["Thủ tướng", "Chủ tịch nước", "Bộ trưởng"] },
+            { q: "Cơ quan thực hiện quyền lập pháp:", a: "Quốc hội", d: ["Chính phủ", "Tòa án", "Chủ tịch nước"] },
+            { q: "Cơ quan thực hiện quyền tư pháp:", a: "Tòa án", d: ["Viện kiểm sát", "Công an", "Chính phủ"] },
+            { q: "Viện kiểm sát nhân dân không có cấp nào sau đây:", a: "cấp xã", d: ["cấp huyện", "cấp tỉnh", "cấp trung ương"] },
+            { q: "Tòa án nhân dân không có cấp nào sau đây:", a: "cấp xã", d: ["cấp huyện", "cấp tỉnh", "cấp cao"] },
+            { q: "Công dân Việt Nam có nghĩa vụ:", a: "Nộp thuế", d: ["Đi du lịch", "Mua sắm", "Xem phim"] },
+            { q: "Quyền tự do kinh doanh lần đầu tiên được ghi nhận trong Hiến pháp nào:", a: "Hiến pháp 1992", d: ["Hiến pháp 1946", "Hiến pháp 1959", "Hiến pháp 1980"] },
+            { q: "Nhân dân thực hiện quyền kiểm tra, giám sát thông qua người đại diện ở địa phương là:", a: "Hội đồng nhân dân", d: ["Ủy ban nhân dân", "Công an xã", "Trạm y tế"] },
+            { q: "Nguyên tắc tập quyền XHCN là:", a: "Tất cả quyền lực tập trung vào cơ quan đại diện cao nhất cỉa nhân dân", d: ["Phân chia quyền lực độc lập", "Quyền lực tập trung vào Chính phủ", "Quyền lực tập trung vào Tòa án"] },
+            { q: "Cơ quan hành chính là:", a: "Ủy ban nhân dân các cấp", d: ["Hội đồng nhân dân các cấp", "Tòa án các cấp", "Viện kiểm sát các cấp"] },
+            { q: "Tòa án nhân dân tối cao:", a: "là cơ quan xét xử cao nhất", d: ["là cơ quan lập pháp cao nhất", "là cơ quan hành chính cao nhất", "là cơ quan kiểm sát cao nhất"] },
+            { q: "Độ tuổi tham gia ứng cử làm đại biểu Hội đồng nhân dân:", a: "Từ đủ 21 tuổi", d: ["Từ đủ 18 tuổi", "Từ đủ 20 tuổi", "Từ đủ 25 tuổi"] },
+            { q: "Cơ quan hành chính nhà nước cao nhất ở VN?", a: "Chính phủ", d: ["Quốc hội", "Chủ tịch nước", "Bộ Chính trị"] },
+            { q: "Người đứng đầu cơ quan Tòa án là:", a: "Chánh án", d: ["Viện trưởng", "Chủ tịch", "Bộ trưởng"] },
+            { q: "Người đứng đầu cơ quan Viện kiểm sát là:", a: "Viện trưởng Viện kiểm sát", d: ["Chánh án", "Tổng kiểm toán", "Chủ nhiệm"] },
+            { q: "Mặt trận tổ quốc VN, Công đoàn Việt Nam là:", a: "Một tổ chức chính trị - xã hội", d: ["Cơ quan nhà nước", "Doanh nghiệp nhà nước", "Tổ chức tôn giáo"] },
+            { q: "Đối tượng thực hành nền dân chủ ở VN là:", a: "Liên minh giai cấp Công – nông và đội ngũ tri thức", d: ["Giai cấp tư sản", "Giai cấp địa chủ", "Thương gia"] },
+            { q: "Chế độ sở hữu đất đai ở VN hiện nay:", a: "sở hữu toàn dân mà nhà nước là chủ thể thay mặt cho toàn dân để quản lý", d: ["Sở hữu tư nhân", "Sở hữu hỗn hợp", "Sở hữu của các dòng họ"] },
+            { q: "Nền kinh tế thị trường ở VN hiện nay có bản chất:", a: "Nền kinh tế thị trường định hướng xã hội chủ nghĩa", d: ["Nền kinh tế thị trường tự do", "Nền kinh tế tập trung quan liêu", "Nền kinh tế tư bản chủ nghĩa"] },
+            { q: "Nguyên tắc làm việc của Quốc hội:", a: "Làm việc theo chế độ hội nghị và quyết định theo đa số", d: ["Làm việc cá nhân", "Quyết định theo ý kiến của Chủ tịch Quốc hội", "Quyết định theo đa số tuyệt đối 100%"] },
+            { q: "Quốc hội không bầu chức danh nào sau đây:", a: "Tổng bí thư Đảng", d: ["Chủ tịch nước", "Thủ tướng", "Chánh án TANDTC"] },
+            { q: "Thay đổi quốc tịch cho công dân từ đủ 15 đến dưới 18 tuổi phải bằng hình thức nào?", a: "Bằng văn bản", d: ["Bằng lời nói", "Bằng hành vi cụ thể", "Không cần hình thức nào"] },
+            { q: "Chức danh nào không bắt buộc là đại biểu quốc hội theo HP 2013:", a: "Phó thủ tướng Chính phủ", d: ["Chủ tịch Quốc hội", "Thủ tướng Chính phủ", "Chủ tịch nước"] },
+            { q: "Phó Chủ tịch nước do:", a: "Quốc hội bầu", d: ["Chủ tịch nước bổ nhiệm", "Chính phủ bầu", "Nhân dân bầu trực tiếp"] },
+            { q: "Hiến pháp 2013 quy định Nhà nước không thu học phí cấp nào:", a: "Giáo dục tiểu học", d: ["Mầm non", "Trung học cơ sở", "Đại học"] },
+            { q: "Nguyên tắc bầu cử đại biểu Quốc hội và Hội đồng nhân dân:", a: "Nguyên tắc phổ thông, bình đẳng, trực tiếp và bỏ phiếu kín", d: ["Công khai, trực tiếp", "Bình đẳng, gián tiếp", "Phổ thông, cử đại diện"] },
+            { q: "Thủ tướng chính phủ do cơ quan nào bầu:", a: "Quốc hội", d: ["Chủ tịch nước", "Chính phủ", "Nhân dân"] },
+            { q: "Cơ quan có quyền thành lập, giải thể, điều chỉnh địa giới hành chính tỉnh, TP trực thuộc TW:", a: "Quốc hội", d: ["Chính phủ", "Chủ tịch nước", "Bộ Nội vụ"] },
+            { q: "Bảo hiểm xã hội được đóng bởi:", a: "người lao động và người sử dụng lao động", d: ["Chỉ người lao động", "Chỉ người sử dụng lao động", "Nhà nước hỗ trợ 100%"] },
+            { q: "Công ty A trả lương dựa trên số giày may được. Đây là hình thức:", a: "Trả lương theo sản phẩm", d: ["Trả lương theo thời gian", "Trả lương khoán", "Trả lương thưởng"] },
+            { q: "Tổng số ngày nghỉ lễ, tết trong một năm theo BLLĐ 2019:", a: "11 ngày", d: ["10 ngày", "12 ngày", "9 ngày"] },
+            { q: "Lao động nữ được giảm 1 giờ làm việc khi:", a: "Nuôi con dưới 12 tháng tuổi", d: ["Nuôi con dưới 36 tháng tuổi", "Có con đi học lớp 1", "Kết hôn"] },
+            { q: "Làm thêm ngày chủ nhật, tiền lương thêm ít nhất bằng:", a: "ít nhất bằng 200% lương", d: ["150% lương", "300% lương", "100% lương"] },
+            { q: "Người sử dụng lao động được chấm dứt HĐLĐ khi:", a: "Người lao động bị kết án tù giam", d: ["Người lao động kết hôn", "Người lao động mang thai", "Người lao động nghỉ phép"] },
+            { q: "Độ tuổi tham gia quan hệ lao động theo BLLĐ 2019:", a: "Người từ đủ 15 tuổi trở lên.", d: ["Người từ đủ 18 tuổi", "Người từ đủ 16 tuổi", "Người từ đủ 14 tuổi"] },
+            { q: "Người lao động được tham gia các loại bảo hiểm:", a: "Bảo hiểm thất nghiệp, bảo hiểm y tế, bảo hiểm xã hội", d: ["Chỉ bảo hiểm y tế", "Chỉ bảo hiểm xã hội", "Bảo hiểm nhân thọ"] },
+            { q: "Trách nhiệm nào sau đây là trách nhiệm dân sự:", a: "Trách nhiệm bồi thường", d: ["Trách nhiệm kỷ luật", "Trách nhiệm hình sự", "Trách nhiệm hành chính"] },
+            { q: "Trách nhiệm bồi thường trong dân sự nghĩa là:", a: "Bồi thường bằng tài sản", d: ["Bồi thường bằng công lao động", "Bồi thường bằng lời xin lỗi", "Phải đi tù"] },
+            { q: "Bình đẳng, tự thỏa thuận là phương pháp điều chỉnh của ngành luật nào?", a: "Luật dân sự", d: ["Luật hình sự", "Luật hành chính", "Luật đất đai"] },
+            { q: "Di chúc miệng phải được lập trước ít nhất:", a: "02 làm chứng", d: ["01 người làm chứng", "03 người làm chứng", "Không cần người làm chứng"] },
+            { q: "Ông A và bà B có tài sản chung 5 tỷ. Ông A chết không di chúc. Di sản của ông A là:", a: "2,5 tỷ", d: ["5 tỷ", "1,25 tỷ", "0 tỷ"] },
+            { q: "Sau bao lâu nếu người lập di chúc miệng vẫn sống minh mẫn thì di chúc đó bị hủy?", a: "03 tháng", d: ["01 tháng", "06 tháng", "12 tháng"] },
+            { q: "Ông nội A và bà ngoại B là anh em ruột. A và B là đời thứ mấy?", a: "Thứ 4", d: ["Thứ 2", "Thứ 3", "Thứ 5"] },
+            { q: "Ly hôn phải hỏi ý kiến con nếu con từ bao nhiêu tuổi?", a: "Từ 7 tuổi trở lên.", d: ["Từ 3 tuổi trở lên", "Từ 9 tuổi trở lên", "Từ 12 tuổi trở lên"] },
+            { q: "Người chồng không được gửi đơn xin ly hôn khi:", a: "Người vợ đang mang thai", d: ["Người vợ đang đi làm xa", "Người vợ bị bệnh nhẹ", "Vợ chồng đang cãi nhau"] }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let quizData = [];
+
+        // Trộn mảng
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // Khởi tạo Quiz
+        function initQuiz() {
+            // Trộn câu hỏi và trộn các lựa chọn cho mỗi câu
+            quizData = shuffle([...rawData]).map(item => {
+                const options = shuffle([item.a, ...item.d]);
+                return { ...item, options };
+            });
+            showQuestion();
+        }
+
+        // Hiển thị câu hỏi
+        function showQuestion() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const qText = document.getElementById('question-text');
+            const oContainer = document.getElementById('options-container');
+            const nextBtn = document.getElementById('next-btn');
+            
+            // Reset
+            nextBtn.classList.add('hidden');
+            oContainer.innerHTML = '';
+            
+            // Cập nhật tiến độ
+            document.getElementById('progress-text').innerText = `${currentQuestionIndex + 1}/${quizData.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex) / quizData.length) * 100}%`;
+            document.getElementById('score-text').innerText = score;
+
+            // Đặt câu hỏi
+            qText.innerText = `Câu ${currentQuestionIndex + 1}: ${currentQuestion.q}`;
+
+            // Tạo các nút đáp án
+            currentQuestion.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "answer-btn text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50 transition-all font-medium text-slate-700 leading-snug";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                oContainer.appendChild(btn);
+            });
+        }
+
+        // Kiểm tra đáp án
+        function checkAnswer(selected, btn) {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const allBtns = document.querySelectorAll('.answer-btn');
+            const nextBtn = document.getElementById('next-btn');
+
+            // Khóa các nút
+            allBtns.forEach(b => b.disabled = true);
+
+            if (selected === currentQuestion.a) {
+                btn.classList.add('correct');
+                score++;
+                document.getElementById('score-text').innerText = score;
+            } else {
+                btn.classList.add('wrong');
+                // Hiển thị đáp án đúng
+                allBtns.forEach(b => {
+                    if (b.innerText === currentQuestion.a) {
+                        b.classList.add('correct');
+                    }
+                });
+            }
+
+            nextBtn.classList.remove('hidden');
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.innerText = "Xem kết quả cuối cùng";
+            } else {
+                nextBtn.innerText = "Câu tiếp theo";
+            }
+        }
+
+        // Xử lý nút Tiếp theo
+        document.getElementById('next-btn').onclick = () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        };
+
+        // Hiển thị kết quả
+        function showResult() {
+            document.getElementById('question-container').classList.add('hidden');
+            document.getElementById('nav-controls').classList.add('hidden');
+            document.getElementById('result-container').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('progress-text').innerText = `${quizData.length}/${quizData.length}`;
+        }
+
+        // Bắt đầu ứng dụng
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
